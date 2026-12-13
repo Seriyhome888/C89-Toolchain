@@ -1,0 +1,85 @@
+// ToolchainIDE.rc — Win32 Menu & Accelerator Resource Script for ToolchainIDE
+#include <windows.h>
+#include "resource.h"
+
+IDR_MAINMENU MENU
+BEGIN
+    POPUP "&File"
+    BEGIN
+        MENUITEM "New &C89 Source",             IDM_FILE_NEW_C
+        MENUITEM "New x86 &Assembly",           IDM_FILE_NEW_ASM
+        MENUITEM SEPARATOR
+        MENUITEM "&Open...\tCtrl+O",            IDM_FILE_OPEN
+        MENUITEM "&Save\tCtrl+S",               IDM_FILE_SAVE
+        MENUITEM "Save &As...",                 IDM_FILE_SAVEAS
+        MENUITEM SEPARATOR
+        MENUITEM "&Close\tCtrl+W",              IDM_FILE_CLOSE
+        MENUITEM "Close &Others",               IDM_FILE_CLOSE_OTHER
+        MENUITEM "Close &All",                  IDM_FILE_CLOSE_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "E&xit",                       IDM_FILE_EXIT
+    END
+    POPUP "&Edit"
+    BEGIN
+        MENUITEM "&Undo\tCtrl+Z",               IDM_EDIT_UNDO
+        MENUITEM "&Redo\tCtrl+Y",               IDM_EDIT_REDO
+        MENUITEM SEPARATOR
+        MENUITEM "Cu&t\tCtrl+X",                IDM_EDIT_CUT
+        MENUITEM "&Copy\tCtrl+C",               IDM_EDIT_COPY
+        MENUITEM "&Paste\tCtrl+V",              IDM_EDIT_PASTE
+        MENUITEM "&Delete\tDel",                IDM_EDIT_DELETE
+        MENUITEM SEPARATOR
+        MENUITEM "Select &All\tCtrl+A",         IDM_EDIT_SELECT_ALL
+        MENUITEM SEPARATOR
+        MENUITEM "&Recolor Syntax",             IDM_EDIT_RECOLOR
+    END
+    POPUP "&Build"
+    BEGIN
+        MENUITEM "Compile to &ASM",             IDM_BUILD_COMPILE_ASM
+        MENUITEM "Compile to COFF &OBJ",        IDM_BUILD_COMPILE_OBJ
+        MENUITEM "Build Win32 &EXE\tCtrl+B",    IDM_BUILD_LINK_EXE
+        MENUITEM "&Run Executable\tCtrl+F5",    IDM_BUILD_RUN_EXE
+        MENUITEM SEPARATOR
+        MENUITEM "Assemble x86 .&obj",          IDM_BUILD_ASSEMBLE_OBJ
+        MENUITEM "Include / Lib &Paths (-I/-L)...", IDM_BUILD_INCLUDE_PATHS
+        MENUITEM "&Clean Workspace",            IDM_BUILD_CLEAN
+    END
+    POPUP "&Debug"
+    BEGIN
+        MENUITEM "&Start / Continue\tF5",       IDM_DEBUG_START_STOP
+        MENUITEM "&Continue",                   IDM_DEBUG_CONTINUE
+        MENUITEM "&Restart Debugging\tCtrl+Shift+F5", IDM_DEBUG_RESTART
+        MENUITEM SEPARATOR
+        MENUITEM "Step &Into\tF11",             IDM_DEBUG_STEP_INTO
+        MENUITEM "Step &Over\tF10",             IDM_DEBUG_STEP_OVER
+        MENUITEM "Step O&ut\tShift+F11",        IDM_DEBUG_STEP_OUT
+        MENUITEM SEPARATOR
+        MENUITEM "Toggle &Breakpoint\tF9",      IDM_DEBUG_TOGGLE_BP
+        MENUITEM "Arm DR0 &Watchpoint...",      IDM_DEBUG_WATCHPOINT
+    END
+    POPUP "&View"
+    BEGIN
+        MENUITEM "&Dark Theme",                 IDM_VIEW_THEME_DARK
+        MENUITEM "&Light Theme",                IDM_VIEW_THEME_LIGHT
+    END
+    POPUP "&Help"
+    BEGIN
+        MENUITEM "&About ToolchainIDE...",      IDM_HELP_ABOUT
+    END
+END
+
+IDR_ACCEL ACCELERATORS
+BEGIN
+    "O",        IDM_FILE_OPEN,          VIRTKEY, CONTROL
+    "S",        IDM_FILE_SAVE,          VIRTKEY, CONTROL
+    "W",        IDM_FILE_CLOSE,         VIRTKEY, CONTROL
+    VK_F4,      IDM_FILE_CLOSE,         VIRTKEY, CONTROL
+    "B",        IDM_BUILD_LINK_EXE,     VIRTKEY, CONTROL
+    VK_F5,      IDM_BUILD_RUN_EXE,      VIRTKEY, CONTROL
+    VK_F5,      IDM_DEBUG_START_STOP,   VIRTKEY
+    VK_F5,      IDM_DEBUG_RESTART,      VIRTKEY, CONTROL, SHIFT
+    VK_F9,      IDM_DEBUG_TOGGLE_BP,    VIRTKEY
+    VK_F10,     IDM_DEBUG_STEP_OVER,    VIRTKEY
+    VK_F11,     IDM_DEBUG_STEP_INTO,    VIRTKEY
+    VK_F11,     IDM_DEBUG_STEP_OUT,     VIRTKEY, SHIFT
+END
