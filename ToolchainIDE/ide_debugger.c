@@ -1,3 +1,5 @@
+// --- START OF FILE ide_debugger.c ---
+
 // ide_debugger.c — Integrated Win32/WOW64 Debug API + DbgHelp + .c89dbg Engine for Desktop IDE
 #ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
@@ -21,7 +23,8 @@ static void PostDbgLog(const char* text) {
     char* copy = _strdup(text);
     if (copy && g_ide.hwndMain) {
         PostMessageA(g_ide.hwndMain, WM_APP_DEBUG_LOG, 0, (LPARAM)copy);
-    } else {
+    }
+    else {
         free(copy);
     }
 }
@@ -30,7 +33,8 @@ static void PostMemLog(const char* text) {
     char* copy = _strdup(text);
     if (copy && g_ide.hwndMain) {
         PostMessageA(g_ide.hwndMain, WM_APP_MEM_LOG, 0, (LPARAM)copy);
-    } else {
+    }
+    else {
         free(copy);
     }
 }
@@ -45,7 +49,7 @@ typedef struct {
     bool            wow64_loader_bp_seen;
     bool            single_stepping;
     int             rearm_bp_idx;
-    void*           watched_addr;
+    void* watched_addr;
     IDEBreakpoint   breakpoints[IDE_MAX_BREAKPOINTS];
     bool            stop_requested;
     char            exe_path[MAX_PATH];
@@ -78,7 +82,7 @@ typedef struct {
 } FindVarCtx;
 
 typedef struct {
-    DebugSessionCtx*  ctx;
+    DebugSessionCtx* ctx;
     IDEDebugSnapshot* snap;
     const IDEDbgRegs* regs;
 } EnumLocalsUiCtx;
@@ -534,16 +538,19 @@ static BOOL CALLBACK CollectLocalsCallback(PSYMBOL_INFO pSym, ULONG symSize, PVO
         if (ReadTargetMem(u->ctx->hProcess, abs_addr, &ptr_val, u->regs->ptr_size)) {
             snprintf(item->value_preview, sizeof(item->value_preview), "0x%08llX", (unsigned long long)ptr_val);
         }
-    } else if (tag == 15) { // SymTagArrayType
+    }
+    else if (tag == 15) { // SymTagArrayType
         strcpy(item->type_name, "array");
         int32_t v0 = 0;
         if (ReadTargetMem(u->ctx->hProcess, abs_addr, &v0, sizeof(v0))) {
             snprintf(item->value_preview, sizeof(item->value_preview), "[0]=%d ...", v0);
         }
-    } else if (tag == 11) { // SymTagUDT
+    }
+    else if (tag == 11) { // SymTagUDT
         strcpy(item->type_name, "struct");
         strcpy(item->value_preview, "{ UDT }");
-    } else {
+    }
+    else {
         strcpy(item->type_name, "scalar");
         int32_t val = 0;
         if (ReadTargetMem(u->ctx->hProcess, abs_addr, &val, sizeof(val))) {
@@ -628,7 +635,8 @@ static void CaptureDebugSnapshot(DebugSessionCtx* ctx, bool paused) {
         sf.AddrFrame.Offset = regs.bp;
         sf.AddrStack.Offset = regs.sp;
         walk_ctx_ptr = &walk_wctx;
-    } else {
+    }
+    else {
         memset(&walk_ctx, 0, sizeof(walk_ctx));
         walk_ctx.ContextFlags = CONTEXT_FULL;
         GetThreadContext(ctx->hThread, &walk_ctx);
@@ -703,10 +711,12 @@ static void CaptureDebugSnapshot(DebugSessionCtx* ctx, bool paused) {
                 if (fn) {
                     strncpy(fr->function_name, fn->name, sizeof(fr->function_name) - 1);
                     fr->displacement = cur_pc - (base + fn->start_rva);
-                } else {
+                }
+                else {
                     strcpy(fr->function_name, "<unknown>");
                 }
-            } else {
+            }
+            else {
                 strcpy(fr->function_name, "<external>");
             }
             if (cur_bp < 0x1000) break;
@@ -754,19 +764,22 @@ static void CaptureDebugSnapshot(DebugSessionCtx* ctx, bool paused) {
                     if (ReadTargetMem(ctx->hProcess, item->address, &pval, 4)) {
                         snprintf(item->value_preview, sizeof(item->value_preview), "0x%08X", (unsigned int)pval);
                     }
-                } else if (loc->size == 1) {
+                }
+                else if (loc->size == 1) {
                     signed char cv = 0;
                     if (ReadTargetMem(ctx->hProcess, item->address, &cv, 1)) {
                         snprintf(item->value_preview, sizeof(item->value_preview), "%d ('%c')",
                             (int)cv, (cv >= 32 && cv < 127) ? cv : '.');
                     }
-                } else if (loc->size == 2) {
+                }
+                else if (loc->size == 2) {
                     int16_t sv = 0;
                     if (ReadTargetMem(ctx->hProcess, item->address, &sv, 2)) {
                         snprintf(item->value_preview, sizeof(item->value_preview), "%d (0x%04X)",
                             (int)sv, (unsigned int)(uint16_t)sv);
                     }
-                } else {
+                }
+                else {
                     int32_t iv = 0;
                     if (ReadTargetMem(ctx->hProcess, item->address, &iv, 4)) {
                         snprintf(item->value_preview, sizeof(item->value_preview), "%d (0x%08X)", iv, (uint32_t)iv);
@@ -812,7 +825,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
         if (ReadTargetMem(ctx->hProcess, regs.ip, ins, 2) && ins[0] == 0xE8) {
             AddBreakpointSlot(ctx, (void*)(ULONG_PTR)(regs.ip + 5), 0, NULL, true, false);
             PostDbgLog("[*] Step Over: temporary 0xCC injected past CALL (+5).\r\n");
-        } else {
+        }
+        else {
             ctx->single_stepping = true;
             SetDbgIPAndTF(ctx, false, 0, true, true);
         }
@@ -824,7 +838,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
         if (regs.ptr_size == 4) {
             DWORD ret32 = 0;
             if (ReadTargetMem(ctx->hProcess, regs.bp + 4, &ret32, 4)) ret_addr = ret32;
-        } else {
+        }
+        else {
             ReadTargetMem(ctx->hProcess, regs.bp + 8, &ret_addr, 8);
         }
         if (ret_addr) {
@@ -841,7 +856,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
                 "EIP=%08lX ESP=%08lX EBP=%08lX EAX=%08lX ECX=%08lX EDX=%08lX EBX=%08lX EFlags=%08lX\r\n",
                 (DWORD)regs.ip, (DWORD)regs.sp, (DWORD)regs.bp,
                 (DWORD)regs.ax, (DWORD)regs.cx, (DWORD)regs.dx, (DWORD)regs.bx, regs.eflags);
-        } else {
+        }
+        else {
             snprintf(buf, sizeof(buf),
                 "RIP=%016llX RSP=%016llX RBP=%016llX RAX=%016llX EFlags=%08lX\r\n",
                 (unsigned long long)regs.ip, (unsigned long long)regs.sp,
@@ -859,9 +875,11 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
         if (arg2[0]) {
             file = arg1;
             line = (DWORD)strtoul(arg2, NULL, 10);
-        } else if (arg1[0] >= '0' && arg1[0] <= '9') {
+        }
+        else if (arg1[0] >= '0' && arg1[0] <= '9') {
             line = (DWORD)strtoul(arg1, NULL, 10);
-        } else if (ctx->dbg_info.loaded) {
+        }
+        else if (ctx->dbg_info.loaded) {
             const C89DbgFunc* fn = c89dbg_find_func_by_name(&ctx->dbg_info, arg1);
             if (fn) {
                 DWORD64 base = ctx->mod_base ? ctx->mod_base : (DWORD64)ctx->dbg_info.image_base;
@@ -899,7 +917,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
                 ok ? "+" : "-", actual_line, (unsigned long long)(ULONG_PTR)addr);
             PostDbgLog(msg);
             CaptureDebugSnapshot(ctx, true);
-        } else {
+        }
+        else {
             PostDbgLog("[-] Could not resolve target breakpoint address.\r\n");
         }
         return true;
@@ -914,10 +933,12 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
                     arg1, (unsigned long long)addr);
                 PostDbgLog(msg);
                 CaptureDebugSnapshot(ctx, true);
-            } else {
+            }
+            else {
                 PostDbgLog("[-] Failed writing debug registers (DR0/DR7).\r\n");
             }
-        } else {
+        }
+        else {
             PostDbgLog("[-] Variable not found in active frame.\r\n");
         }
         return true;
@@ -940,7 +961,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
                     arg1, (unsigned long long)addr, val, (uint32_t)val);
                 PostDbgLog(msg);
             }
-        } else {
+        }
+        else {
             PostDbgLog("[-] Unable to resolve local symbol in active frame.\r\n");
         }
         return true;
@@ -954,7 +976,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
             snprintf(msg, sizeof(msg), "[+] Set '%s' = %d\r\n", arg1, new_val);
             PostDbgLog(msg);
             CaptureDebugSnapshot(ctx, true);
-        } else {
+        }
+        else {
             PostDbgLog("[-] Variable not found.\r\n");
         }
         return true;
@@ -975,7 +998,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
             if (endp && endp != arg1 && *endp == '\0') {
                 addr = parsed;
                 resolved = true;
-            } else {
+            }
+            else {
                 bool deref = (arg1[0] == '*');
                 const char* vname = (arg1[0] == '&' || arg1[0] == '*') ? (arg1 + 1) : arg1;
                 if (ResolveLocalAddress(ctx, &regs, vname, &addr, NULL, NULL, NULL)) {
@@ -1011,7 +1035,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
                 SIZE_T one = 0;
                 if (ReadProcessMemory(ctx->hProcess, (LPCVOID)(ULONG_PTR)(addr + (DWORD64)k), &b, 1, &one) && one == 1) {
                     mem[rd++] = b;
-                } else {
+                }
+                else {
                     break;
                 }
             }
@@ -1034,7 +1059,8 @@ static bool HandleInteractiveConsoleCmd(DebugSessionCtx* ctx, const char* raw_cm
                 PostDbgLog(line);
                 PostMemLog(line);
             }
-        } else {
+        }
+        else {
             DWORD err = GetLastError();
             char err_msg[256];
             snprintf(err_msg, sizeof(err_msg),
@@ -1109,7 +1135,8 @@ static DWORD WINAPI DbgPipeReaderThread(LPVOID param) {
                     if (!last_cr) out[j++] = '\r';
                     out[j++] = '\n';
                     last_cr = false;
-                } else {
+                }
+                else {
                     out[j++] = c;
                     last_cr = (c == '\r');
                 }
@@ -1120,7 +1147,8 @@ static DWORD WINAPI DbgPipeReaderThread(LPVOID param) {
                 char* copy2 = _strdup(out);
                 if (copy2 && g_ide.hwndMain) {
                     PostMessageA(g_ide.hwndMain, WM_APP_RUN_LOG, 0, (LPARAM)copy2);
-                } else {
+                }
+                else {
                     free(copy2);
                 }
             }
@@ -1189,7 +1217,8 @@ static DWORD WINAPI DebugWorkerThread(LPVOID param) {
                 CloseHandle(hReadPipe);
                 free(pctx);
             }
-        } else {
+        }
+        else {
             CloseHandle(hReadPipe);
         }
     }
@@ -1219,7 +1248,8 @@ static DWORD WINAPI DebugWorkerThread(LPVOID param) {
 
                 if (need_stop) {
                     TerminateProcess(ctx->hProcess, 1);
-                } else if (need_sync) {
+                }
+                else if (need_sync) {
                     SuspendThread(ctx->hThread);
                     SyncPendingBreakpoints(ctx);
                     ResumeThread(ctx->hThread);
@@ -1248,7 +1278,8 @@ static DWORD WINAPI DebugWorkerThread(LPVOID param) {
             if (sl) {
                 *sl = '\0';
                 snprintf(sym_search, sizeof(sym_search), "%s;%s", exe_dir_buf, g_ide.workspace_dir);
-            } else {
+            }
+            else {
                 snprintf(sym_search, sizeof(sym_search), "%s", g_ide.workspace_dir);
             }
 
@@ -1342,7 +1373,8 @@ static DWORD WINAPI DebugWorkerThread(LPVOID param) {
 
                     if (ctx->breakpoints[idx].is_temporary) {
                         memset(&ctx->breakpoints[idx], 0, sizeof(ctx->breakpoints[idx]));
-                    } else {
+                    }
+                    else {
                         ctx->rearm_bp_idx = idx;
                         SetDbgIPAndTF(ctx, false, 0, true, true);
                     }
@@ -1352,13 +1384,15 @@ static DWORD WINAPI DebugWorkerThread(LPVOID param) {
                         snprintf(hit_msg, sizeof(hit_msg), "[+] Breakpoint hit at %s:%lu (0x%08llX).\r\n",
                             bp_file[0] ? c89dbg_basename(bp_file) : "source",
                             bp_line, (unsigned long long)(ULONG_PTR)addr);
-                    } else {
+                    }
+                    else {
                         snprintf(hit_msg, sizeof(hit_msg), "[+] Breakpoint hit at 0x%08llX.\r\n",
                             (unsigned long long)(ULONG_PTR)addr);
                     }
                     PostDbgLog(hit_msg);
                     WaitAndProcessGuiCommands(ctx);
-                } else if (code == EXCEPTION_BREAKPOINT && !ctx->loader_bp_seen) {
+                }
+                else if (code == EXCEPTION_BREAKPOINT && !ctx->loader_bp_seen) {
                     ctx->loader_bp_seen = true;
                     // Re-sync any breakpoints if symbols became ready
                     bool dirty = false;
@@ -1366,18 +1400,21 @@ static DWORD WINAPI DebugWorkerThread(LPVOID param) {
                     dirty = g_ide.bp_sync_dirty;
                     LeaveCriticalSection(&g_ide.dbg_lock);
                     if (dirty) SyncPendingBreakpoints(ctx);
-                } else if (code == STATUS_WX86_BREAKPOINT && ctx->target_is_x86 && !ctx->wow64_loader_bp_seen) {
+                }
+                else if (code == STATUS_WX86_BREAKPOINT && ctx->target_is_x86 && !ctx->wow64_loader_bp_seen) {
                     ctx->wow64_loader_bp_seen = true;
                     bool dirty = false;
                     EnterCriticalSection(&g_ide.dbg_lock);
                     dirty = g_ide.bp_sync_dirty;
                     LeaveCriticalSection(&g_ide.dbg_lock);
                     if (dirty) SyncPendingBreakpoints(ctx);
-                } else {
+                }
+                else {
                     PostDbgLog("[+] Embedded debug breakpoint trap encountered.\r\n");
                     WaitAndProcessGuiCommands(ctx);
                 }
-            } else if (code == EXCEPTION_SINGLE_STEP || code == STATUS_WX86_SINGLE_STEP) {
+            }
+            else if (code == EXCEPTION_SINGLE_STEP || code == STATUS_WX86_SINGLE_STEP) {
                 if (ctx->rearm_bp_idx != -1) {
                     if (ctx->breakpoints[ctx->rearm_bp_idx].is_set) {
                         BYTE cc = 0xCC;
@@ -1395,11 +1432,13 @@ static DWORD WINAPI DebugWorkerThread(LPVOID param) {
                     ctx->watched_addr = NULL;
                     ClearDbgWatchpointDR0(ctx);
                     WaitAndProcessGuiCommands(ctx);
-                } else if (ctx->single_stepping) {
+                }
+                else if (ctx->single_stepping) {
                     ctx->single_stepping = false;
                     WaitAndProcessGuiCommands(ctx);
                 }
-            } else {
+            }
+            else {
                 cont = DBG_EXCEPTION_NOT_HANDLED;
             }
             break;
@@ -1511,17 +1550,42 @@ void IDE_DebuggerArmWatchpointPrompt(void) {
     IDE_DebuggerSendCommand(DBG_CMD_EVAL_CONSOLE, wp_cmd);
 }
 
+static char g_last_auto_mem_addr[32] = "0x00000000";
+
 void IDE_DebuggerReadMemoryToHex(const char* addr_text) {
-    if (!g_ide.dbg_snap.active) {
+    bool active = false, paused = false;
+    DWORD64 esp = 0, eip = 0;
+    EnterCriticalSection(&g_ide.dbg_lock);
+    active = g_ide.dbg_snap.active;
+    paused = g_ide.dbg_snap.paused;
+    esp = g_ide.dbg_snap.esp;
+    eip = g_ide.dbg_snap.eip;
+    LeaveCriticalSection(&g_ide.dbg_lock);
+
+    if (!active) {
         IDE_SetEditTextPreserve(g_ide.hwndMemHex, "Launch debugger (F5) to inspect live target process memory via ReadProcessMemory.");
         return;
     }
-    if (!g_ide.dbg_snap.paused) {
+    if (!paused) {
         IDE_SetEditTextPreserve(g_ide.hwndMemHex, "Pause at a breakpoint before dumping target process memory.");
         return;
     }
+
+    char resolved_buf[64];
+    const char* target = addr_text;
+    if (!target || !target[0] || _stricmp(target, "0x00000000") == 0) {
+        DWORD64 fallback = esp ? esp : eip;
+        snprintf(resolved_buf, sizeof(resolved_buf), "0x%08llX", (unsigned long long)fallback);
+        target = resolved_buf;
+        if (g_ide.hwndMemAddr) {
+            strncpy(g_last_auto_mem_addr, target, sizeof(g_last_auto_mem_addr) - 1);
+            g_last_auto_mem_addr[sizeof(g_last_auto_mem_addr) - 1] = '\0';
+            SetWindowTextA(g_ide.hwndMemAddr, target);
+        }
+    }
+
     char cmd[128];
-    snprintf(cmd, sizeof(cmd), "x %s 96", addr_text && addr_text[0] ? addr_text : "esp");
+    snprintf(cmd, sizeof(cmd), "x %s 96", target);
     IDE_DebuggerSendCommand(DBG_CMD_EVAL_CONSOLE, cmd);
 }
 
@@ -1570,6 +1634,24 @@ void IDE_RefreshDebuggerPanels(void) {
         SetListRow(g_ide.hwndListLocals, i, snap.locals[i].name, snap.locals[i].type_name, snap.locals[i].value_preview);
     }
 
+    if (g_ide.hwndMemAddr) {
+        char cur_addr[64] = { 0 };
+        GetWindowTextA(g_ide.hwndMemAddr, cur_addr, sizeof(cur_addr));
+        if (cur_addr[0] == '\0' || _stricmp(cur_addr, "0x00000000") == 0 ||
+            strcmp(cur_addr, g_last_auto_mem_addr) == 0) {
+            if (snap.active && snap.paused && (snap.esp != 0 || snap.eip != 0)) {
+                DWORD64 addr = snap.esp ? snap.esp : snap.eip;
+                snprintf(g_last_auto_mem_addr, sizeof(g_last_auto_mem_addr),
+                    "0x%08llX", (unsigned long long)addr);
+                SetWindowTextA(g_ide.hwndMemAddr, g_last_auto_mem_addr);
+            }
+            else if (!snap.active) {
+                strcpy(g_last_auto_mem_addr, "0x00000000");
+                SetWindowTextA(g_ide.hwndMemAddr, g_last_auto_mem_addr);
+            }
+        }
+    }
+
     if (snap.paused && snap.current_line > 0) {
         if (snap.current_file[0]) {
             const char* active_path = (g_ide.active_tab >= 0 && g_ide.active_tab < g_ide.tab_count)
@@ -1578,7 +1660,8 @@ void IDE_RefreshDebuggerPanels(void) {
             if (!c89dbg_same_file(snap.current_file, active_path)) {
                 if (GetFileAttributesA(snap.current_file) != INVALID_FILE_ATTRIBUTES) {
                     IDE_OpenDocumentFile(snap.current_file);
-                } else {
+                }
+                else {
                     char ws_candidate[MAX_PATH];
                     snprintf(ws_candidate, sizeof(ws_candidate), "%s\\%s",
                         g_ide.workspace_dir, c89dbg_basename(snap.current_file));

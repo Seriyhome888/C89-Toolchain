@@ -1,3 +1,5 @@
+// --- START OF FILE ide_editor.c ---
+
 // ide_editor.c — RichEdit50W Syntax Colorizer, Multi-Tab Manager, and Owner-Drawn Breakpoint Gutter
 #ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
@@ -11,6 +13,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+
+#ifndef EM_GETZOOM
+#define EM_GETZOOM (WM_USER + 224)
+#endif
 
 static const char* C89_KEYWORDS[] = {
     "auto", "break", "case", "const", "continue", "default", "do",
@@ -184,13 +190,16 @@ void IDE_RecolorEditor(void) {
             if (lang == DOC_LANG_ASM) {
                 if (WordInList(buf + start, wlen, ASM_MNEMONICS)) {
                     ColorRange(g_ide.hwndEditor, start, i, g_ide.theme.syntax_kw, true);
-                } else if (WordInList(buf + start, wlen, ASM_REGS)) {
+                }
+                else if (WordInList(buf + start, wlen, ASM_REGS)) {
                     ColorRange(g_ide.hwndEditor, start, i, g_ide.theme.syntax_type, false);
                 }
-            } else {
+            }
+            else {
                 if (WordInList(buf + start, wlen, C89_KEYWORDS)) {
                     ColorRange(g_ide.hwndEditor, start, i, g_ide.theme.syntax_kw, true);
-                } else if (WordInList(buf + start, wlen, C89_TYPES)) {
+                }
+                else if (WordInList(buf + start, wlen, C89_TYPES)) {
                     ColorRange(g_ide.hwndEditor, start, i, g_ide.theme.syntax_type, false);
                 }
             }
@@ -216,7 +225,8 @@ void IDE_SyncActiveTabBuffer(void) {
     if (g_ide.editor_is_richedit) {
         GETTEXTLENGTHEX gtl = { GTL_USECRLF | GTL_NUMBYTES, CP_ACP };
         len = (LONG)SendMessageA(g_ide.hwndEditor, EM_GETTEXTLENGTHEX, (WPARAM)&gtl, 0);
-    } else {
+    }
+    else {
         len = (LONG)GetWindowTextLengthA(g_ide.hwndEditor);
     }
     if (len < 0) len = 0;
@@ -231,7 +241,8 @@ void IDE_SyncActiveTabBuffer(void) {
             gt.flags = GT_USECRLF;
             gt.codepage = CP_ACP;
             SendMessageA(g_ide.hwndEditor, EM_GETTEXTEX, (WPARAM)&gt, (LPARAM)tab->cached_text);
-        } else {
+        }
+        else {
             GetWindowTextA(g_ide.hwndEditor, tab->cached_text, (int)len + 1);
         }
     }
@@ -288,7 +299,8 @@ bool IDE_CloseTab(int index) {
         if (ans == IDYES) {
             if (!IDE_SaveActiveDocument(false)) return false;
         }
-    } else if (g_ide.active_tab >= 0 && g_ide.active_tab != index) {
+    }
+    else if (g_ide.active_tab >= 0 && g_ide.active_tab != index) {
         IDE_SyncActiveTabBuffer();
     }
 
@@ -317,11 +329,13 @@ bool IDE_CloseTab(int index) {
         IDE_UpdateStatusBar();
         if (g_ide.hwndGutter) InvalidateRect(g_ide.hwndGutter, NULL, FALSE);
         if (g_ide.hwndTabEditor) InvalidateRect(g_ide.hwndTabEditor, NULL, TRUE);
-    } else if (was_active) {
+    }
+    else if (was_active) {
         int new_active = (index < g_ide.tab_count) ? index : (g_ide.tab_count - 1);
         g_ide.active_tab = -1;
         IDE_SwitchTab(new_active);
-    } else {
+    }
+    else {
         int new_active = (index < prev_active) ? (prev_active - 1) : prev_active;
         g_ide.active_tab = new_active;
         TabCtrl_SetCurSel(g_ide.hwndTabEditor, new_active);
@@ -449,7 +463,8 @@ void IDE_NewSampleDocument(IDEDocLanguage lang) {
         snprintf(title, sizeof(title), "target_%d.asm", untitled_seq++);
         snprintf(full_path, sizeof(full_path), "%s\\%s", g_ide.workspace_dir, title);
         AddOrActivateTab(full_path, title, DOC_LANG_ASM, asm_sample);
-    } else {
+    }
+    else {
         const char* c_sample =
             "#include <stdio.h>\n"
             "\n"
@@ -536,7 +551,8 @@ void IDE_ScrollEditorToLine(int line_one_based) {
         if (g_ide.editor_is_richedit) {
             CHARRANGE cr = { char_idx, char_idx };
             SendMessageA(g_ide.hwndEditor, EM_EXSETSEL, 0, (LPARAM)&cr);
-        } else {
+        }
+        else {
             SendMessageA(g_ide.hwndEditor, EM_SETSEL, (WPARAM)char_idx, (LPARAM)char_idx);
         }
         SendMessageA(g_ide.hwndEditor, EM_SCROLLCARET, 0, 0);
@@ -572,7 +588,7 @@ void IDE_ToggleLineBreakpoint(int line_one_based) {
     for (int i = 0; i < g_ide.dbg_snap.pending_bp_count; i++) {
         if (g_ide.dbg_snap.pending_bps[i].line == line_one_based &&
             ((!file_ref[0] && !g_ide.dbg_snap.pending_bps[i].file[0]) ||
-             c89dbg_same_file(g_ide.dbg_snap.pending_bps[i].file, file_ref))) {
+                c89dbg_same_file(g_ide.dbg_snap.pending_bps[i].file, file_ref))) {
             found_idx = i;
             break;
         }
@@ -584,14 +600,16 @@ void IDE_ToggleLineBreakpoint(int line_one_based) {
         g_ide.dbg_snap.pending_bp_count--;
         now_set = false;
         g_ide.bp_sync_dirty = true;
-    } else if (g_ide.dbg_snap.pending_bp_count < IDE_MAX_PENDING_BPS) {
+    }
+    else if (g_ide.dbg_snap.pending_bp_count < IDE_MAX_PENDING_BPS) {
         IDEPendingBp* pb = &g_ide.dbg_snap.pending_bps[g_ide.dbg_snap.pending_bp_count++];
         memset(pb, 0, sizeof(*pb));
         strncpy(pb->file, file_ref, sizeof(pb->file) - 1);
         pb->line = line_one_based;
         now_set = true;
         g_ide.bp_sync_dirty = true;
-    } else {
+    }
+    else {
         now_set = false;
     }
     is_active = g_ide.dbg_snap.active;
@@ -611,50 +629,164 @@ void IDE_ToggleLineBreakpoint(int line_one_based) {
     InvalidateRect(g_ide.hwndGutter, NULL, FALSE);
 }
 
+static void GetGutterMetrics(HWND hwndGutter, int* out_first_vis, int* out_start_y, int* out_line_h, int* out_total_lines) {
+    int first_vis = (int)SendMessageA(g_ide.hwndEditor, EM_GETFIRSTVISIBLELINE, 0, 0);
+    int total_lines = (int)SendMessageA(g_ide.hwndEditor, EM_GETLINECOUNT, 0, 0);
+    if (total_lines < 1) total_lines = 1;
+
+    HDC hdc = GetDC(g_ide.hwndEditor);
+    HFONT old_font = (HFONT)SelectObject(hdc, g_ide.hFontMono);
+    TEXTMETRICA tm;
+    GetTextMetricsA(hdc, &tm);
+    SelectObject(hdc, old_font);
+    ReleaseDC(g_ide.hwndEditor, hdc);
+
+    int line_h = tm.tmHeight > 0 ? tm.tmHeight : 16;
+    if (g_ide.editor_is_richedit) {
+        DWORD z_num = 0, z_den = 0;
+        if (SendMessageA(g_ide.hwndEditor, EM_GETZOOM, (WPARAM)&z_num, (LPARAM)&z_den) && z_num > 0 && z_den > 0) {
+            line_h = MulDiv(line_h, (int)z_num, (int)z_den);
+        }
+    }
+
+    int text_len = 0;
+    if (g_ide.editor_is_richedit) {
+        GETTEXTLENGTHEX gtl = { GTL_NUMCHARS, CP_ACP };
+        text_len = (int)SendMessageA(g_ide.hwndEditor, EM_GETTEXTLENGTHEX, (WPARAM)&gtl, 0);
+    }
+    else {
+        text_len = GetWindowTextLengthA(g_ide.hwndEditor);
+    }
+
+    int start_y = 2;
+    RECT ed_rc = { 0 };
+    if (SendMessageA(g_ide.hwndEditor, EM_GETRECT, 0, (LPARAM)&ed_rc)) {
+        POINT top_pt = { ed_rc.left, ed_rc.top };
+        MapWindowPoints(g_ide.hwndEditor, hwndGutter, &top_pt, 1);
+        start_y = top_pt.y;
+    }
+
+    int c0 = (int)SendMessageA(g_ide.hwndEditor, EM_LINEINDEX, (WPARAM)first_vis, 0);
+    if (c0 >= 0 && c0 < text_len) {
+        POINT pt0 = { 0, 0 };
+        if (g_ide.editor_is_richedit) {
+            POINTL ptl = { 0, 0 };
+            SendMessageA(g_ide.hwndEditor, EM_POSFROMCHAR, (WPARAM)&ptl, (LPARAM)c0);
+            pt0.x = ptl.x;
+            pt0.y = ptl.y;
+        }
+        else {
+            LRESULT r = SendMessageA(g_ide.hwndEditor, EM_POSFROMCHAR, (WPARAM)c0, 0);
+            pt0.x = (short)LOWORD(r);
+            pt0.y = (short)HIWORD(r);
+        }
+        MapWindowPoints(g_ide.hwndEditor, hwndGutter, &pt0, 1);
+        start_y = pt0.y;
+
+        if (first_vis + 1 < total_lines) {
+            int c1 = (int)SendMessageA(g_ide.hwndEditor, EM_LINEINDEX, (WPARAM)(first_vis + 1), 0);
+            if (c1 > c0 && c1 < text_len) {
+                POINT pt1 = { 0, 0 };
+                if (g_ide.editor_is_richedit) {
+                    POINTL ptl1 = { 0, 0 };
+                    SendMessageA(g_ide.hwndEditor, EM_POSFROMCHAR, (WPARAM)&ptl1, (LPARAM)c1);
+                    pt1.x = ptl1.x;
+                    pt1.y = ptl1.y;
+                }
+                else {
+                    LRESULT r1 = SendMessageA(g_ide.hwndEditor, EM_POSFROMCHAR, (WPARAM)c1, 0);
+                    pt1.x = (short)LOWORD(r1);
+                    pt1.y = (short)HIWORD(r1);
+                }
+                MapWindowPoints(g_ide.hwndEditor, hwndGutter, &pt1, 1);
+                if (pt1.y - pt0.y > 4) line_h = pt1.y - pt0.y;
+            }
+        }
+    }
+    else if (first_vis > 0) {
+        int cp = (int)SendMessageA(g_ide.hwndEditor, EM_LINEINDEX, (WPARAM)(first_vis - 1), 0);
+        if (cp >= 0 && cp < text_len) {
+            POINT ptp = { 0, 0 };
+            if (g_ide.editor_is_richedit) {
+                POINTL ptlp = { 0, 0 };
+                SendMessageA(g_ide.hwndEditor, EM_POSFROMCHAR, (WPARAM)&ptlp, (LPARAM)cp);
+                ptp.x = ptlp.x;
+                ptp.y = ptlp.y;
+            }
+            else {
+                LRESULT rp = SendMessageA(g_ide.hwndEditor, EM_POSFROMCHAR, (WPARAM)cp, 0);
+                ptp.x = (short)LOWORD(rp);
+                ptp.y = (short)HIWORD(rp);
+            }
+            MapWindowPoints(g_ide.hwndEditor, hwndGutter, &ptp, 1);
+            start_y = ptp.y + line_h;
+        }
+    }
+
+    if (line_h < 8) line_h = 16;
+    *out_first_vis = first_vis;
+    *out_start_y = start_y;
+    *out_line_h = line_h;
+    *out_total_lines = total_lines;
+}
+
 static LRESULT CALLBACK GutterWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
+    case WM_ERASEBKGND:
+        return 1;
+
+    case WM_MOUSEWHEEL:
+        if (g_ide.hwndEditor) {
+            return SendMessageA(g_ide.hwndEditor, WM_MOUSEWHEEL, wParam, lParam);
+        }
+        return 0;
+
     case WM_LBUTTONDOWN: {
-        if (g_ide.active_tab < 0 || g_ide.active_tab >= g_ide.tab_count) return 0;
+        if (g_ide.active_tab < 0 || g_ide.active_tab >= g_ide.tab_count || !g_ide.hwndEditor) return 0;
         int y = (int)(short)HIWORD(lParam);
-        int first_vis = (int)SendMessageA(g_ide.hwndEditor, EM_GETFIRSTVISIBLELINE, 0, 0);
-        HDC hdc = GetDC(g_ide.hwndEditor);
-        HFONT old_font = (HFONT)SelectObject(hdc, g_ide.hFontMono);
-        TEXTMETRICA tm;
-        GetTextMetricsA(hdc, &tm);
-        SelectObject(hdc, old_font);
-        ReleaseDC(g_ide.hwndEditor, hdc);
-        int line_h = tm.tmHeight > 0 ? tm.tmHeight : 16;
-        int clicked_line = first_vis + (y / line_h) + 1;
-        IDE_ToggleLineBreakpoint(clicked_line);
+        int first_vis = 0, start_y = 2, line_h = 16, total_lines = 1;
+        GetGutterMetrics(hwnd, &first_vis, &start_y, &line_h, &total_lines);
+
+        int rel = (y >= start_y)
+            ? ((y - start_y) / line_h)
+            : -((start_y - y + line_h - 1) / line_h);
+        int clicked_line = first_vis + rel + 1;
+        if (clicked_line >= 1 && clicked_line <= total_lines) {
+            IDE_ToggleLineBreakpoint(clicked_line);
+        }
         return 0;
     }
+
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hwnd, &ps);
         RECT rc;
         GetClientRect(hwnd, &rc);
 
+        int w = rc.right - rc.left;
+        int h = rc.bottom - rc.top;
+        HDC mem_dc = CreateCompatibleDC(hdc);
+        HBITMAP mem_bmp = CreateCompatibleBitmap(hdc, w > 0 ? w : 1, h > 0 ? h : 1);
+        HBITMAP old_bmp = (HBITMAP)SelectObject(mem_dc, mem_bmp);
+
         HBRUSH bg = CreateSolidBrush(g_ide.theme.bg_panel);
-        FillRect(hdc, &rc, bg);
+        FillRect(mem_dc, &rc, bg);
         DeleteObject(bg);
 
         HPEN pen = CreatePen(PS_SOLID, 1, g_ide.theme.border);
-        HPEN old_pen = (HPEN)SelectObject(hdc, pen);
-        MoveToEx(hdc, rc.right - 1, 0, NULL);
-        LineTo(hdc, rc.right - 1, rc.bottom);
-        SelectObject(hdc, old_pen);
+        HPEN old_pen = (HPEN)SelectObject(mem_dc, pen);
+        MoveToEx(mem_dc, rc.right - 1, 0, NULL);
+        LineTo(mem_dc, rc.right - 1, rc.bottom);
+        SelectObject(mem_dc, old_pen);
         DeleteObject(pen);
 
         if (g_ide.hwndEditor && g_ide.active_tab >= 0 && g_ide.active_tab < g_ide.tab_count) {
-            HFONT old_font = (HFONT)SelectObject(hdc, g_ide.hFontMono);
-            TEXTMETRICA tm;
-            GetTextMetricsA(hdc, &tm);
-            int line_h = tm.tmHeight > 0 ? tm.tmHeight : 16;
-            int first_vis = (int)SendMessageA(g_ide.hwndEditor, EM_GETFIRSTVISIBLELINE, 0, 0);
-            int total_lines = (int)SendMessageA(g_ide.hwndEditor, EM_GETLINECOUNT, 0, 0);
-            if (total_lines < 1) total_lines = 1;
+            int first_vis = 0, y = 2, line_h = 16, total_lines = 1;
+            GetGutterMetrics(hwnd, &first_vis, &y, &line_h, &total_lines);
 
-            SetBkMode(hdc, TRANSPARENT);
+            HFONT old_font = (HFONT)SelectObject(mem_dc, g_ide.hFontMono);
+            SetBkMode(mem_dc, TRANSPARENT);
+
             IDEDebugSnapshot snap;
             EnterCriticalSection(&g_ide.dbg_lock);
             snap = g_ide.dbg_snap;
@@ -663,7 +795,6 @@ static LRESULT CALLBACK GutterWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
             const char* tab_file = GetActiveTabFileRef();
             bool same_cur_file = (snap.current_file[0] == '\0' || !tab_file[0] || c89dbg_same_file(snap.current_file, tab_file));
 
-            int y = 2;
             int line = first_vis + 1;
             while (y < rc.bottom && line <= total_lines) {
                 char num_buf[16];
@@ -673,31 +804,42 @@ static LRESULT CALLBACK GutterWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
                 bool has_bp = HasPendingBp(&snap, tab_file, line);
 
                 if (has_bp) {
+                    int cy = y + line_h / 2;
                     HBRUSH bp_br = CreateSolidBrush(RGB(220, 38, 38));
-                    HBRUSH old_br = (HBRUSH)SelectObject(hdc, bp_br);
-                    Ellipse(hdc, 5, y + 3, 15, y + 13);
-                    SelectObject(hdc, old_br);
+                    HBRUSH old_br = (HBRUSH)SelectObject(mem_dc, bp_br);
+                    HPEN bp_pen = (HPEN)GetStockObject(NULL_PEN);
+                    HPEN old_bp_pen = (HPEN)SelectObject(mem_dc, bp_pen);
+                    Ellipse(mem_dc, 5, cy - 5, 16, cy + 6);
+                    SelectObject(mem_dc, old_bp_pen);
+                    SelectObject(mem_dc, old_br);
                     DeleteObject(bp_br);
                 }
 
                 if (is_cur) {
+                    int cy = y + line_h / 2;
                     HBRUSH cur_br = CreateSolidBrush(RGB(59, 130, 246));
-                    RECT cur_rc = { 16, y + 4, 23, y + 12 };
-                    FillRect(hdc, &cur_rc, cur_br);
+                    RECT cur_rc = { 16, cy - 4, 23, cy + 4 };
+                    FillRect(mem_dc, &cur_rc, cur_br);
                     DeleteObject(cur_br);
-                    SetTextColor(hdc, g_ide.theme.text_primary);
-                } else {
-                    SetTextColor(hdc, g_ide.theme.text_muted);
+                    SetTextColor(mem_dc, g_ide.theme.text_primary);
+                }
+                else {
+                    SetTextColor(mem_dc, g_ide.theme.text_muted);
                 }
 
                 RECT txt_rc = { 18, y, rc.right - 6, y + line_h };
-                DrawTextA(hdc, num_buf, -1, &txt_rc, DT_RIGHT | DT_SINGLELINE | DT_VCENTER);
+                DrawTextA(mem_dc, num_buf, -1, &txt_rc, DT_RIGHT | DT_SINGLELINE | DT_VCENTER);
 
                 y += line_h;
                 line++;
             }
-            SelectObject(hdc, old_font);
+            SelectObject(mem_dc, old_font);
         }
+
+        BitBlt(hdc, 0, 0, w, h, mem_dc, 0, 0, SRCCOPY);
+        SelectObject(mem_dc, old_bmp);
+        DeleteObject(mem_bmp);
+        DeleteDC(mem_dc);
 
         EndPaint(hwnd, &ps);
         return 0;
@@ -956,11 +1098,14 @@ static LRESULT CALLBACK TabEditorSubclassProc(HWND hwnd, UINT msg, WPARAM wParam
                 if (hit >= 0 && hit < g_ide.tab_count) {
                     if (cmd == ID_CTX_TAB_CLOSE) {
                         IDE_CloseTab(hit);
-                    } else if (cmd == ID_CTX_TAB_CLOSE_OTHER) {
+                    }
+                    else if (cmd == ID_CTX_TAB_CLOSE_OTHER) {
                         IDE_CloseOtherTabs(hit);
-                    } else if (cmd == ID_CTX_TAB_CLOSE_ALL) {
+                    }
+                    else if (cmd == ID_CTX_TAB_CLOSE_ALL) {
                         IDE_CloseAllTabs();
-                    } else if (cmd == ID_CTX_TAB_SAVE) {
+                    }
+                    else if (cmd == ID_CTX_TAB_SAVE) {
                         if (g_ide.active_tab != hit) IDE_SwitchTab(hit);
                         IDE_SaveActiveDocument(false);
                     }
@@ -1003,7 +1148,8 @@ static bool GetControlSelection(HWND hwnd, bool is_richedit) {
         CHARRANGE cr = { 0, 0 };
         SendMessageA(hwnd, EM_EXGETSEL, 0, (LPARAM)&cr);
         return cr.cpMax > cr.cpMin;
-    } else {
+    }
+    else {
         DWORD s = 0, e = 0;
         SendMessageA(hwnd, EM_GETSEL, (WPARAM)&s, (LPARAM)&e);
         return e > s;
@@ -1029,7 +1175,8 @@ static void CopyControlAllToClipboard(HWND hwnd) {
             GlobalFree(hMem);
         }
         CloseClipboard();
-    } else {
+    }
+    else {
         GlobalFree(hMem);
     }
 }
@@ -1038,7 +1185,8 @@ static void SelectControlAllText(HWND hwnd, bool is_richedit) {
     if (is_richedit) {
         CHARRANGE cr = { 0, -1 };
         SendMessageA(hwnd, EM_EXSETSEL, 0, (LPARAM)&cr);
-    } else {
+    }
+    else {
         SendMessageA(hwnd, EM_SETSEL, 0, -1);
     }
 }
@@ -1049,12 +1197,26 @@ static LRESULT CALLBACK TextContextSubclassProc(HWND hwnd, UINT msg, WPARAM wPar
     bool is_output_pane = (idx >= 0) ? g_text_subclasses[idx].is_output_pane : false;
     bool is_richedit = (hwnd == g_ide.hwndEditor && g_ide.editor_is_richedit);
 
+    if (hwnd == g_ide.hwndEditor) {
+        if (msg == WM_VSCROLL || msg == WM_MOUSEWHEEL ||
+            msg == EM_SCROLL || msg == EM_LINESCROLL ||
+            msg == EM_SCROLLCARET || msg == EM_SETSCROLLPOS) {
+            LRESULT res = CallWindowProcA(orig, hwnd, msg, wParam, lParam);
+            if (g_ide.hwndGutter) {
+                InvalidateRect(g_ide.hwndGutter, NULL, FALSE);
+                UpdateWindow(g_ide.hwndGutter);
+            }
+            return res;
+        }
+    }
+
     if (msg == WM_KEYDOWN) {
         if (wParam == 'A' && (GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_MENU) & 0x8000)) {
             SelectControlAllText(hwnd, is_richedit);
             return 0;
         }
-    } else if (msg == WM_CONTEXTMENU) {
+    }
+    else if (msg == WM_CONTEXTMENU) {
         SetFocus(hwnd);
         int sx = (int)(short)LOWORD(lParam);
         int sy = (int)(short)HIWORD(lParam);
@@ -1089,11 +1251,14 @@ static LRESULT CALLBACK TextContextSubclassProc(HWND hwnd, UINT msg, WPARAM wPar
 
             if (cmd == 1) {
                 SendMessageA(hwnd, WM_COPY, 0, 0);
-            } else if (cmd == 2) {
+            }
+            else if (cmd == 2) {
                 CopyControlAllToClipboard(hwnd);
-            } else if (cmd == 3) {
+            }
+            else if (cmd == 3) {
                 SelectControlAllText(hwnd, is_richedit);
-            } else if (cmd == 4) {
+            }
+            else if (cmd == 4) {
                 SetWindowTextA(hwnd, "");
             }
             return 0;
@@ -1167,4 +1332,3 @@ void IDE_SubclassTextContextMenu(HWND hwnd, bool is_output_pane) {
         g_text_subclass_count++;
     }
 }
-

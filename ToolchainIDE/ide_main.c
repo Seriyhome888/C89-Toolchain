@@ -1,3 +1,5 @@
+// --- START OF FILE ide_main.c ---
+
 // ide_main.c — Native Win32 Desktop C IDE Window, Panes, Menus, Project Explorer & Theme
 #ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
@@ -27,33 +29,34 @@ void IDE_InitTheme(bool dark) {
 
     g_ide.theme.dark_mode = dark;
     if (dark) {
-        g_ide.theme.bg_window    = RGB(11, 16, 27);
-        g_ide.theme.bg_panel     = RGB(17, 24, 39);
-        g_ide.theme.bg_editor    = RGB(10, 15, 26);
-        g_ide.theme.border       = RGB(30, 41, 59);
+        g_ide.theme.bg_window = RGB(11, 16, 27);
+        g_ide.theme.bg_panel = RGB(17, 24, 39);
+        g_ide.theme.bg_editor = RGB(10, 15, 26);
+        g_ide.theme.border = RGB(30, 41, 59);
         g_ide.theme.text_primary = RGB(226, 232, 240);
-        g_ide.theme.text_muted   = RGB(148, 163, 184);
-        g_ide.theme.accent       = RGB(59, 130, 246);
-        g_ide.theme.syntax_kw    = RGB(96, 165, 250);
-        g_ide.theme.syntax_type  = RGB(52, 211, 153);
-        g_ide.theme.syntax_str   = RGB(251, 191, 36);
-        g_ide.theme.syntax_num   = RGB(192, 132, 252);
-        g_ide.theme.syntax_cmt   = RGB(100, 116, 139);
-        g_ide.theme.syntax_reg   = RGB(56, 189, 248);
-    } else {
-        g_ide.theme.bg_window    = RGB(241, 245, 249);
-        g_ide.theme.bg_panel     = RGB(255, 255, 255);
-        g_ide.theme.bg_editor    = RGB(255, 255, 255);
-        g_ide.theme.border       = RGB(203, 213, 225);
+        g_ide.theme.text_muted = RGB(148, 163, 184);
+        g_ide.theme.accent = RGB(59, 130, 246);
+        g_ide.theme.syntax_kw = RGB(96, 165, 250);
+        g_ide.theme.syntax_type = RGB(52, 211, 153);
+        g_ide.theme.syntax_str = RGB(251, 191, 36);
+        g_ide.theme.syntax_num = RGB(192, 132, 252);
+        g_ide.theme.syntax_cmt = RGB(100, 116, 139);
+        g_ide.theme.syntax_reg = RGB(56, 189, 248);
+    }
+    else {
+        g_ide.theme.bg_window = RGB(241, 245, 249);
+        g_ide.theme.bg_panel = RGB(255, 255, 255);
+        g_ide.theme.bg_editor = RGB(255, 255, 255);
+        g_ide.theme.border = RGB(203, 213, 225);
         g_ide.theme.text_primary = RGB(15, 23, 42);
-        g_ide.theme.text_muted   = RGB(100, 116, 139);
-        g_ide.theme.accent       = RGB(37, 99, 235);
-        g_ide.theme.syntax_kw    = RGB(37, 99, 235);
-        g_ide.theme.syntax_type  = RGB(5, 150, 105);
-        g_ide.theme.syntax_str   = RGB(180, 83, 9);
-        g_ide.theme.syntax_num   = RGB(124, 58, 237);
-        g_ide.theme.syntax_cmt   = RGB(100, 116, 139);
-        g_ide.theme.syntax_reg   = RGB(2, 132, 199);
+        g_ide.theme.text_muted = RGB(100, 116, 139);
+        g_ide.theme.accent = RGB(37, 99, 235);
+        g_ide.theme.syntax_kw = RGB(37, 99, 235);
+        g_ide.theme.syntax_type = RGB(5, 150, 105);
+        g_ide.theme.syntax_str = RGB(180, 83, 9);
+        g_ide.theme.syntax_num = RGB(124, 58, 237);
+        g_ide.theme.syntax_cmt = RGB(100, 116, 139);
+        g_ide.theme.syntax_reg = RGB(2, 132, 199);
     }
 
     g_ide.hBrushBg = CreateSolidBrush(g_ide.theme.bg_window);
@@ -182,7 +185,8 @@ void IDE_UpdateStatusBar(void) {
             line = (int)SendMessageA(g_ide.hwndEditor, EM_EXLINEFROMCHAR, 0, cr.cpMin);
             int line_start = (int)SendMessageA(g_ide.hwndEditor, EM_LINEINDEX, (WPARAM)line, 0);
             col = cr.cpMin - line_start + 1;
-        } else {
+        }
+        else {
             DWORD sel_start = 0;
             SendMessageA(g_ide.hwndEditor, EM_GETSEL, (WPARAM)&sel_start, 0);
             line = (int)SendMessageA(g_ide.hwndEditor, EM_LINEFROMCHAR, (WPARAM)sel_start, 0);
@@ -197,7 +201,8 @@ void IDE_UpdateStatusBar(void) {
         snprintf(p3, sizeof(p3), "%s | EIP 0x%08llX",
             g_ide.dbg_snap.paused ? "Paused" : "Running",
             (unsigned long long)g_ide.dbg_snap.eip);
-    } else if (g_ide.dbg_snap.exited) {
+    }
+    else if (g_ide.dbg_snap.exited) {
         snprintf(p3, sizeof(p3), "Exited (%lu)", g_ide.dbg_snap.exit_code);
     }
     LeaveCriticalSection(&g_ide.dbg_lock);
@@ -265,6 +270,8 @@ void IDE_Relayout(void) {
     MoveWindow(g_ide.hwndMemAddr, rx, rbody_y, rw - 76, 22, TRUE);
     MoveWindow(g_ide.hwndMemReadBtn, rx + rw - 72, rbody_y, 66, 22, TRUE);
     MoveWindow(g_ide.hwndMemHex, rx, rbody_y + 26, rw - 6, rbody_h - 26, TRUE);
+
+    if (g_ide.hwndGutter) InvalidateRect(g_ide.hwndGutter, NULL, FALSE);
 }
 
 static void AddLvColumns(HWND lv, const char* c0, int w0, const char* c1, int w1, const char* c2, int w2) {
@@ -290,22 +297,22 @@ static void CreateIdeChildControls(HWND hwnd) {
     SendMessageA(g_ide.hwndToolbar, TB_SETMAXTEXTROWS, 1, 0);
 
     TBBUTTON btns[] = {
-        { I_IMAGENONE, IDM_FILE_NEW_C,        TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"New C89" },
-        { I_IMAGENONE, IDM_FILE_NEW_ASM,      TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"New ASM" },
-        { I_IMAGENONE, IDM_FILE_SAVE,         TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Save" },
-        { 0,           0,                     TBSTATE_ENABLED, BTNS_SEP,      {0}, 0, 0 },
-        { I_IMAGENONE, IDM_BUILD_COMPILE_ASM, TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Emit ASM" },
-        { I_IMAGENONE, IDM_BUILD_COMPILE_OBJ, TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Emit .obj" },
-        { I_IMAGENONE, IDM_BUILD_LINK_EXE,    TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Build .exe" },
-        { I_IMAGENONE, IDM_BUILD_RUN_EXE,     TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Run (Ctrl+F5)" },
-        { I_IMAGENONE, IDM_BUILD_ASSEMBLE_OBJ,TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Asm .obj" },
-        { I_IMAGENONE, IDM_BUILD_INCLUDE_PATHS,TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Paths (-I)" },
-        { 0,           0,                     TBSTATE_ENABLED, BTNS_SEP,      {0}, 0, 0 },
-        { I_IMAGENONE, IDM_DEBUG_START_STOP,  TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Debug (F5)" },
-        { I_IMAGENONE, IDM_DEBUG_CONTINUE,    TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Continue" },
-        { I_IMAGENONE, IDM_DEBUG_STEP_INTO,   TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Step In (F11)" },
-        { I_IMAGENONE, IDM_DEBUG_STEP_OVER,   TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Step Over (F10)" },
-        { I_IMAGENONE, IDM_DEBUG_STEP_OUT,    TBSTATE_ENABLED, BTNS_AUTOSIZE, {0}, 0, (INT_PTR)"Step Out" }
+        { I_IMAGENONE, IDM_FILE_NEW_C,        TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"New C89" },
+        { I_IMAGENONE, IDM_FILE_NEW_ASM,      TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"New ASM" },
+        { I_IMAGENONE, IDM_FILE_SAVE,         TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Save" },
+        { 0,           0,                     TBSTATE_ENABLED, BTNS_SEP,{ 0 }, 0, 0 },
+        { I_IMAGENONE, IDM_BUILD_COMPILE_ASM, TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Emit ASM" },
+        { I_IMAGENONE, IDM_BUILD_COMPILE_OBJ, TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Emit .obj" },
+        { I_IMAGENONE, IDM_BUILD_LINK_EXE,    TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Build .exe" },
+        { I_IMAGENONE, IDM_BUILD_RUN_EXE,     TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Run (Ctrl+F5)" },
+        { I_IMAGENONE, IDM_BUILD_ASSEMBLE_OBJ,TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Asm .obj" },
+        { I_IMAGENONE, IDM_BUILD_INCLUDE_PATHS,TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Paths (-I)" },
+        { 0,           0,                     TBSTATE_ENABLED, BTNS_SEP,{ 0 }, 0, 0 },
+        { I_IMAGENONE, IDM_DEBUG_START_STOP,  TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Debug (F5)" },
+        { I_IMAGENONE, IDM_DEBUG_CONTINUE,    TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Continue" },
+        { I_IMAGENONE, IDM_DEBUG_STEP_INTO,   TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Step In (F11)" },
+        { I_IMAGENONE, IDM_DEBUG_STEP_OVER,   TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Step Over (F10)" },
+        { I_IMAGENONE, IDM_DEBUG_STEP_OUT,    TBSTATE_ENABLED, BTNS_AUTOSIZE,{ 0 }, 0, (INT_PTR)"Step Out" }
     };
     SendMessageA(g_ide.hwndToolbar, TB_ADDBUTTONSA, (WPARAM)(sizeof(btns) / sizeof(btns[0])), (LPARAM)btns);
     SendMessageA(g_ide.hwndToolbar, TB_AUTOSIZE, 0, 0);
@@ -331,13 +338,15 @@ static void CreateIdeChildControls(HWND hwnd) {
         0, 0, 0, 0, hwnd, (HMENU)(UINT_PTR)IDC_RICHEDIT_CODE, hi, NULL);
     if (g_ide.hwndEditor) {
         g_ide.editor_is_richedit = true;
-    } else {
+    }
+    else {
         if (!g_hRichEditDll) g_hRichEditDll = LoadLibraryA("Riched20.dll");
         g_ide.hwndEditor = CreateWindowExA(WS_EX_CLIENTEDGE, "RichEdit20A", "", ed_style,
             0, 0, 0, 0, hwnd, (HMENU)(UINT_PTR)IDC_RICHEDIT_CODE, hi, NULL);
         if (g_ide.hwndEditor) {
             g_ide.editor_is_richedit = true;
-        } else {
+        }
+        else {
             g_ide.hwndEditor = CreateWindowExA(WS_EX_CLIENTEDGE, "EDIT", "", ed_style,
                 0, 0, 0, 0, hwnd, (HMENU)(UINT_PTR)IDC_RICHEDIT_CODE, hi, NULL);
             g_ide.editor_is_richedit = false;
@@ -392,7 +401,7 @@ static void CreateIdeChildControls(HWND hwnd) {
         WS_CHILD | LVS_REPORT | LVS_SINGLESEL, 0, 0, 0, 0, hwnd, (HMENU)(UINT_PTR)IDC_LIST_LOCALS, hi, NULL);
     AddLvColumns(g_ide.hwndListLocals, "Symbol", 90, "Type", 65, "Value", 125);
 
-    g_ide.hwndMemAddr = CreateWindowExA(WS_EX_CLIENTEDGE, "EDIT", "esp",
+    g_ide.hwndMemAddr = CreateWindowExA(WS_EX_CLIENTEDGE, "EDIT", "0x00000000",
         WS_CHILD | ES_AUTOHSCROLL, 0, 0, 0, 0, hwnd, (HMENU)(UINT_PTR)IDC_EDIT_MEM_ADDR, hi, NULL);
     g_ide.hwndMemReadBtn = CreateWindowExA(0, "BUTTON", "Dump",
         WS_CHILD | BS_PUSHBUTTON, 0, 0, 0, 0, hwnd, (HMENU)(UINT_PTR)IDC_BTN_MEM_READ, hi, NULL);
@@ -495,7 +504,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 CHARRANGE cr = { 0, 0 };
                 SendMessageA(hEdit, EM_EXGETSEL, 0, (LPARAM)&cr);
                 has_sel = (cr.cpMax > cr.cpMin);
-            } else {
+            }
+            else {
                 DWORD s = 0, e = 0;
                 SendMessageA(hEdit, EM_GETSEL, (WPARAM)&s, (LPARAM)&e);
                 has_sel = (e > s);
@@ -535,10 +545,12 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     auto_run = true;
                     strncpy(run_exe, args->output_path, MAX_PATH - 1);
                 }
-            } else if (args->op == BUILD_OP_C89_OBJ || args->op == BUILD_OP_X86_OBJ) {
+            }
+            else if (args->op == BUILD_OP_C89_OBJ || args->op == BUILD_OP_X86_OBJ) {
                 strncpy(g_ide.last_obj_path, args->output_path, MAX_PATH - 1);
                 IDE_InspectCoffFile(args->output_path);
-            } else if (args->op == BUILD_OP_C89_ASM) {
+            }
+            else if (args->op == BUILD_OP_C89_ASM) {
                 FILE* f = fopen(args->output_path, "rb");
                 if (f) {
                     fseek(f, 0, SEEK_END); long sz = ftell(f); fseek(f, 0, SEEK_SET);
@@ -627,7 +639,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         if (nm->idFrom == IDC_TAB_EDITOR && nm->code == TCN_SELCHANGE) {
             IDE_SwitchTab(TabCtrl_GetCurSel(g_ide.hwndTabEditor));
-        } else if (nm->idFrom == IDC_TAB_BOTTOM && nm->code == TCN_SELCHANGE) {
+        }
+        else if (nm->idFrom == IDC_TAB_BOTTOM && nm->code == TCN_SELCHANGE) {
             int sel = TabCtrl_GetCurSel(g_ide.hwndTabBottom);
             ShowWindow(g_ide.hwndBuildLog, sel == 0 ? SW_SHOW : SW_HIDE);
             ShowWindow(g_ide.hwndAsmCoffView, sel == 1 ? SW_SHOW : SW_HIDE);
@@ -635,7 +648,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             ShowWindow(g_ide.hwndDbgrCmd, sel == 2 ? SW_SHOW : SW_HIDE);
             ShowWindow(g_ide.hwndDbgrRunBtn, sel == 2 ? SW_SHOW : SW_HIDE);
             ShowWindow(g_ide.hwndProgramOut, sel == 3 ? SW_SHOW : SW_HIDE);
-        } else if (nm->idFrom == IDC_TAB_RIGHT && nm->code == TCN_SELCHANGE) {
+        }
+        else if (nm->idFrom == IDC_TAB_RIGHT && nm->code == TCN_SELCHANGE) {
             int sel = TabCtrl_GetCurSel(g_ide.hwndTabRight);
             ShowWindow(g_ide.hwndListRegs, sel == 0 ? SW_SHOW : SW_HIDE);
             ShowWindow(g_ide.hwndListStack, sel == 1 ? SW_SHOW : SW_HIDE);
@@ -643,9 +657,11 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             ShowWindow(g_ide.hwndMemAddr, sel == 3 ? SW_SHOW : SW_HIDE);
             ShowWindow(g_ide.hwndMemReadBtn, sel == 3 ? SW_SHOW : SW_HIDE);
             ShowWindow(g_ide.hwndMemHex, sel == 3 ? SW_SHOW : SW_HIDE);
-        } else if (nm->idFrom == IDC_RICHEDIT_CODE && (nm->code == EN_SELCHANGE || nm->code == EN_VSCROLL)) {
+        }
+        else if (nm->idFrom == IDC_RICHEDIT_CODE && nm->code == EN_SELCHANGE) {
             IDE_UpdateLineColumnStatus();
-        } else if (nm->idFrom == IDC_TREE_PROJECT && (nm->code == NM_CLICK || nm->code == NM_DBLCLK)) {
+        }
+        else if (nm->idFrom == IDC_TREE_PROJECT && (nm->code == NM_CLICK || nm->code == NM_DBLCLK)) {
             UINT flags = 0;
             HTREEITEM hHit = GetTreeHitItem(g_ide.hwndTree, &flags);
             if (hHit && (flags & (TVHT_ONITEMLABEL | TVHT_ONITEMICON))) {
@@ -655,13 +671,15 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     IDE_OpenDocumentFile(full);
                 }
             }
-        } else if (nm->idFrom == IDC_TREE_PROJECT && nm->code == NM_RETURN) {
+        }
+        else if (nm->idFrom == IDC_TREE_PROJECT && nm->code == NM_RETURN) {
             HTREEITEM hSel = TreeView_GetSelection(g_ide.hwndTree);
             char full[MAX_PATH];
             if (GetTreeItemPath(g_ide.hwndTree, hSel, full, sizeof(full))) {
                 IDE_OpenDocumentFile(full);
             }
-        } else if (nm->idFrom == IDC_TREE_PROJECT && nm->code == NM_RCLICK) {
+        }
+        else if (nm->idFrom == IDC_TREE_PROJECT && nm->code == NM_RCLICK) {
             UINT flags = 0;
             HTREEITEM hHit = GetTreeHitItem(g_ide.hwndTree, &flags);
             if (hHit) TreeView_SelectItem(g_ide.hwndTree, hHit);
@@ -688,7 +706,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
                 if (cmd == 1 && is_file) {
                     IDE_OpenDocumentFile(full);
-                } else if (cmd == 2 && is_file) {
+                }
+                else if (cmd == 2 && is_file) {
                     char ask[MAX_PATH + 64];
                     snprintf(ask, sizeof(ask), "Delete %s from workspace?", full);
                     if (MessageBoxA(hwnd, ask, "Delete File", MB_YESNO | MB_ICONWARNING) == IDYES) {
@@ -702,11 +721,14 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                         DeleteFileA(full);
                         IDE_RefreshProjectTree();
                     }
-                } else if (cmd == 3) {
+                }
+                else if (cmd == 3) {
                     IDE_NewSampleDocument(DOC_LANG_C89);
-                } else if (cmd == 4) {
+                }
+                else if (cmd == 4) {
                     IDE_NewSampleDocument(DOC_LANG_ASM);
-                } else if (cmd == 5) {
+                }
+                else if (cmd == 5) {
                     IDE_RefreshProjectTree();
                 }
             }
@@ -727,6 +749,13 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 }
             }
             IDE_UpdateLineColumnStatus();
+            return 0;
+        }
+        if (id == IDC_RICHEDIT_CODE && code == EN_VSCROLL) {
+            if (g_ide.hwndGutter) {
+                InvalidateRect(g_ide.hwndGutter, NULL, FALSE);
+                UpdateWindow(g_ide.hwndGutter);
+            }
             return 0;
         }
         if (id == IDC_BTN_DBGR_RUN) {
@@ -805,7 +834,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 if (hEdit == g_ide.hwndEditor && g_ide.editor_is_richedit) {
                     CHARRANGE cr = { 0, -1 };
                     SendMessageA(hEdit, EM_EXSETSEL, 0, (LPARAM)&cr);
-                } else {
+                }
+                else {
                     SendMessageA(hEdit, EM_SETSEL, 0, -1);
                 }
             }
@@ -824,7 +854,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         case IDM_DEBUG_START_STOP:
             if (g_ide.dbg_snap.active && g_ide.dbg_snap.paused) {
                 IDE_DebuggerSendCommand(DBG_CMD_CONTINUE, "");
-            } else {
+            }
+            else {
                 const char* target_exe = g_ide.last_exe_path;
                 char derived_exe[MAX_PATH] = { 0 };
                 if ((!target_exe || !target_exe[0]) && g_ide.active_tab >= 0 && g_ide.active_tab < g_ide.tab_count) {
@@ -856,7 +887,8 @@ static LRESULT CALLBACK MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 CHARRANGE cr = { 0, 0 };
                 SendMessageA(g_ide.hwndEditor, EM_EXGETSEL, 0, (LPARAM)&cr);
                 ln = (int)SendMessageA(g_ide.hwndEditor, EM_EXLINEFROMCHAR, 0, cr.cpMin) + 1;
-            } else {
+            }
+            else {
                 DWORD sel_start = 0;
                 SendMessageA(g_ide.hwndEditor, EM_GETSEL, (WPARAM)&sel_start, 0);
                 ln = (int)SendMessageA(g_ide.hwndEditor, EM_LINEFROMCHAR, (WPARAM)sel_start, 0) + 1;
